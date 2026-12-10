@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ nombre_club }} - Portal Oficial</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 780px; margin: 40px auto; padding: 20px; background: #f8f9fa; color: #0b1d3a; }
+    header { text-align: center; border-bottom: 3px solid #c8102e; padding-bottom: 20px; }
+    img { width: 150px; height: auto; }
+    .card { background: #ffffff; padding: 20px; border-radius: 8px; margin-top: 20px; border: 1px solid #cbd5e1; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="escudo.png" alt="Escudo {{ nombre_club }}">
+    <h1>{{ nombre_club }}</h1>
+    <p><strong>{{ lema_abonados }}</strong></p>
+  </header>
+
+  <div class="card">
+    <h2>Información del Club y Cuerpo Técnico</h2>
+    <ul>
+      <li><strong>Estadio:</strong> {{ estadio }}</li>
+      <li><strong>Temporada Oficial:</strong> {{ temporada }}</li>
+    </ul>
+    <h3>Staff Técnico Registrado</h3>
+    <ul>
+    {% for miembro in cuerpo_tecnico %}
+      <li>{{ miembro['puesto'] }} ({{ miembro['usuario'] }})</li>
+    {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Estado Técnico del Servidor</h2>
+    {% if 'web' in group_names %}
+    <p><em>Nodo activo dentro del grupo de servidores web del club.</em></p>
+    {% endif %}
+    <ul>
+      <li><strong>Función asignada:</strong> {{ funcion_nodo | default('Nodo del club') }}</li>
+      <li><strong>Hostname:</strong> {{ ansible_facts['hostname'] }}</li>
+      <li><strong>Dirección IP:</strong> {{ ansible_facts['default_ipv4']['address'] }}</li>
+      <li><strong>Sistema Operativo:</strong> {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</li>
+    </ul>
+  </div>
+</body>
+</html>
