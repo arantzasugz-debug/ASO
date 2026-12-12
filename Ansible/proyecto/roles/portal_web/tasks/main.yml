@@ -1,0 +1,35 @@
+---
+- name: Instalar servidor web Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Copiar el escudo oficial del club al directorio web
+  ansible.builtin.copy:
+    src: escudo.png
+    dest: /var/www/html/escudo.png
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Desplegar portal web dinámico desde plantilla Jinja2
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: www-data
+    group: www-data
+    mode: '0644'
+  notify: Reiniciar nginx
+
+- name: Asegurar que el servicio Nginx esté arrancado y habilitado
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Comprobar que el portal web del club responde correctamente
+  ansible.builtin.uri:
+    url: "http://localhost:{{ puerto_http }}"
+    status_code: 200

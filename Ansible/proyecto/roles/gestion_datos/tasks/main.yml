@@ -1,0 +1,63 @@
+---
+- name: Instalar servidor de base de datos MariaDB en sistemas Debian
+  ansible.builtin.apt:
+    name: mariadb-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Crear directorio raíz de gestión deportiva
+  ansible.builtin.file:
+    path: /opt/atletico_caminas
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Crear carpetas de actas arbitrales por cada categoría del club
+  ansible.builtin.file:
+    path: "{{ ruta_actas }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+  loop: "{{ categorias_club }}"
+
+- name: Generar fichero de credenciales de base de datos con contraseña del Vault
+  ansible.builtin.template:
+    src: db_club.cnf.j2
+    dest: /opt/atletico_caminas/db_club.cnf
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Comprobar si la temporada ya ha sido inicializada
+  ansible.builtin.stat:
+    path: /opt/atletico_caminas/temporada_iniciada.txt
+  register: fichero_temporada
+
+- name: Crear archivo marcador de inicio de temporada si no existe
+  ansible.builtin.copy:
+    content: "Temporada {{ temporada }} inicializada correctamente en {{ nombre_club }}\n"
+    dest: /opt/atletico_caminas/temporada_iniciada.txt
+    owner: root
+    group: root
+    mode: '0644'
+  when: not fichero_temporada.stat.exists
+
+- name: Asegurar que el servicio MariaDB esté activo y habilitado
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Programar copia de seguridad nocturna de las actas del club
+  ansible.builtin.cron:
+    name: "Backup diario actas Atletico Caminas"
+    minute: "0"
+    hour: "3"
+    job: "tar -czf /var/backups/actas_club.tar.gz {{ ruta_actas }}"
+    user: root
+    state: present

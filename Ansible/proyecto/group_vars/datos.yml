@@ -1,7 +1,0 @@
----
-ruta_actas: "/opt/atletico_caminas/actas"
-categorias_club:
-  - primer_equipo
-  - juvenil_a
-  - cadete
-db_usuario: "admin_caminas"
