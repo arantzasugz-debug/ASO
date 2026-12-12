@@ -1,0 +1,31 @@
+﻿FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    openssh-server openssh-client sshpass sudo python3 \
+    cron iproute2 curl nano ansible ansible-lint \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN echo "ubuntu:ubuntu" | chpasswd && \
+    usermod -aG sudo ubuntu && \
+    echo "ubuntu ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+
+RUN mkdir -p /var/run/sshd && \
+    sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config && \
+    sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
+
+RUN printf '#!/bin/bash\n\
+service ssh start\n\
+service cron start\n\
+chown ubuntu:ubuntu /home/ubuntu\n\
+su - ubuntu -c "mkdir -p ~/ansible ~/.ssh && chmod 700 ~/.ssh"\n\
+su - ubuntu -c "test -f ~/.ssh/id_ed25519 || ssh-keygen -t ed25519 -N \"\" -f ~/.ssh/id_ed25519"\n\
+su - ubuntu -c "test -f ~/.vault_pass || (echo '\''CaminaS_Vault_2026!'\'' > ~/.vault_pass && chmod 600 ~/.vault_pass)"\n\
+for h in web-club datos-club; do\n\
+  until bash -c "echo > /dev/tcp/$h/22" 2>/dev/null; do sleep 1; done\n\
+  su - ubuntu -c "ssh-keygen -R $h 2>/dev/null; sshpass -p ubuntu ssh-copy-id -o StrictHostKeyChecking=no ubuntu@$h"\n\
+done\n\
+exec sleep infinity\n' > /usr/local/bin/entrypoint-control.sh && chmod +x /usr/local/bin/entrypoint-control.sh
+
+EXPOSE 22
+CMD ["/usr/local/bin/entrypoint-control.sh"]

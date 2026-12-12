@@ -1,0 +1,45 @@
+﻿name: lab-atletico-caminas
+
+services:
+  control:
+    build:
+      context: .
+      dockerfile: Dockerfile.control
+    container_name: control
+    hostname: control
+    depends_on:
+      - web-club
+      - datos-club
+    volumes:
+      - home-control:/home/ubuntu
+      - ../proyecto:/home/ubuntu/ansible/proyecto
+    networks:
+      - ansible-net
+
+  web-club:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: web-club
+    hostname: web-club
+    ports:
+      - "8080:80"
+    networks:
+      - ansible-net
+
+  datos-club:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: datos-club
+    hostname: datos-club
+    networks:
+      - ansible-net
+
+networks:
+  ansible-net:
+    external: true
+
+volumes:
+  home-control:
+
