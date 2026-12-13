@@ -36,7 +36,7 @@
 - name: Comprobar si la temporada ya ha sido inicializada
   ansible.builtin.stat:
     path: /opt/atletico_caminas/temporada_iniciada.txt
-  register: fichero_temporada
+  register: gestion_datos_fichero_temporada
 
 - name: Crear archivo marcador de inicio de temporada si no existe
   ansible.builtin.copy:
@@ -45,7 +45,7 @@
     owner: root
     group: root
     mode: '0644'
-  when: not fichero_temporada.stat.exists
+  when: not gestion_datos_fichero_temporada.stat.exists
 
 - name: Asegurar que el servicio MariaDB esté activo y habilitado
   ansible.builtin.service:

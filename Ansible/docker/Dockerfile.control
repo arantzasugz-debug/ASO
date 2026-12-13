@@ -1,8 +1,6 @@
 ﻿FROM ubuntu:24.04
-
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Instalar SSH, Python, passlib (para password_hash), Ansible, ansible-lint y sshpass
 RUN apt-get update && apt-get install -y \
     openssh-server \
     openssh-client \
@@ -21,7 +19,6 @@ RUN apt-get update && apt-get install -y \
     && PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install ansible-lint \
     && rm -rf /var/lib/apt/lists/*
 
-# Configurar usuario ubuntu con sudo sin contraseña
 RUN echo "ubuntu:ubuntu" | chpasswd && \
     usermod -aG sudo ubuntu && \
     echo "ubuntu ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
@@ -30,20 +27,33 @@ RUN mkdir -p /var/run/sshd && \
     sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config && \
     sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
 
-# Script de arranque: inicia servicios, genera clave SSH, crea ~/.vault_pass y copia la clave a los nodos
-RUN printf '#!/bin/bash\n\
-service ssh start\n\
-service cron start\n\
-chown ubuntu:ubuntu /home/ubuntu\n\
-su - ubuntu -c "mkdir -p ~/ansible ~/.ssh && chmod 700 ~/.ssh"\n\
-su - ubuntu -c "test -f ~/.ssh/id_ed25519 || ssh-keygen -t ed25519 -N \"\" -f ~/.ssh/id_ed25519"\n\
-su - ubuntu -c "test -f ~/.vault_pass || (echo '\''caminaS2026!'\'' > ~/.vault_pass && chmod 600 ~/.vault_pass)"\n\
-for h in web-club datos-club; do\n\
-  until bash -c "echo > /dev/tcp/$h/22" 2>/dev/null; do sleep 1; done\n\
-  su - ubuntu -c "ssh-keygen -R $h 2>/dev/null; sshpass -p ubuntu ssh-copy-id -o StrictHostKeyChecking=no ubuntu@$h"\n\
-done\n\
-exec sleep infinity\n' > /usr/local/bin/entrypoint-control.sh && chmod +x /usr/local/bin/entrypoint-control.sh
+RUN cat <<'EOF' > /usr/local/bin/entrypoint-control.sh
+#!/bin/bash
+service ssh start
+service cron start
+
+mkdir -p /home/ubuntu/ansible /home/ubuntu/.ssh
+chown -R ubuntu:ubuntu /home/ubuntu
+chmod 700 /home/ubuntu/.ssh
+
+su - ubuntu -c "test -f ~/.ssh/id_ed25519 || ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519"
+
+if [ ! -f /home/ubuntu/.vault_pass ]; then
+  printf '%s\n' 'caminaS2026!' > /home/ubuntu/.vault_pass
+fi
+chown ubuntu:ubuntu /home/ubuntu/.vault_pass
+chmod 600 /home/ubuntu/.vault_pass
+
+for h in web-club datos-club; do
+  until bash -c "echo > /dev/tcp/$h/22" 2>/dev/null; do
+    sleep 1
+  done
+  su - ubuntu -c "ssh-keygen -R $h 2>/dev/null || true; sshpass -p ubuntu ssh-copy-id -o StrictHostKeyChecking=no ubuntu@$h"
+done
+
+exec sleep infinity
+EOF
+RUN chmod +x /usr/local/bin/entrypoint-control.sh
 
 EXPOSE 22
-
 CMD ["/usr/local/bin/entrypoint-control.sh"]
